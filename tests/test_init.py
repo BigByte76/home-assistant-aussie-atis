@@ -1,7 +1,9 @@
 """Integration tests: setup, unload, partial failures, config and options flows."""
 
+from datetime import UTC, datetime
 from pathlib import Path
 
+from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
@@ -41,8 +43,10 @@ async def setup_entry(hass: HomeAssistant, airports: list[str]) -> MockConfigEnt
 
 
 async def test_setup_creates_individual_sensors_and_unloads(
-    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, freezer: FrozenDateTimeFactory
 ) -> None:
+    # The fixture's ATIS stamp is DDHHMM "110913": pin the clock so it resolves to 11 Nov.
+    freezer.move_to(datetime(2026, 11, 11, 9, 30, tzinfo=UTC))
     mock_page(aioclient_mock, "yssy")
     mock_page(aioclient_mock, "ybbn")
     entry = await setup_entry(hass, ["YSSY", "YBBN"])
